@@ -90,7 +90,14 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
  <h2>AI advice</h2><div class="card"><p class="sub" style="margin-bottom:0">Copy this month's summary, then paste it into Claude or ChatGPT for a full spending and budget plan.</p><button class="pri" id="copy">Copy summary for AI</button></div>
 </section>
 
-<section id="v-hist" class="view" hidden><h1>History</h1><p class="sub">Everything you added, newest first.</p><div class="card" style="padding:4px 18px"><ul id="hist"></ul></div></section>
+<section id="v-hist" class="view" hidden><h1>History</h1><p class="sub">Everything you added. Use the filters to narrow it down.</p>
+ <div class="card" id="hf" style="margin-top:0"><div class="grid">
+  <div><label for="hs" style="margin-top:0">Sort</label><select id="hs"><option value="new">Newest</option><option value="old">Oldest</option><option value="exp">Most expensive</option><option value="cheap">Least expensive</option><option value="inc">Highest income</option><option value="inclow">Lowest income</option></select></div>
+  <div><label for="hc" style="margin-top:0">Category</label><select id="hc"></select></div></div>
+  <label for="hd">Date</label><select id="hd"><option value="all">Any time</option><option value="day">Today</option><option value="week">This week</option><option value="month">This month</option><option value="year">This year</option><option value="custom">Custom range</option></select>
+  <div class="grid" id="hr" hidden style="margin-top:4px"><div><label for="hfrom">From</label><input type="date" id="hfrom"></div><div><label for="hto">To</label><input type="date" id="hto"></div></div>
+  <div class="row sp" style="margin-top:16px"><span class="m" id="hsum"></span><button class="sm" id="hclr">Clear</button></div></div>
+ <div style="height:14px"></div><div class="card" style="padding:4px 18px"><ul id="hist"></ul></div></section>
 
 <section id="v-plan" class="view" hidden><h1>Plan</h1><p class="sub">Budgets, debts, and subscriptions.</p>
  <div class="seg" id="pseg"><button data-ps="bud" class="on">Budgets</button><button data-ps="debt">Debts</button><button data-ps="subs">Subs</button></div>
@@ -169,6 +176,7 @@ const days=d=>Math.round((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))
 const dueTxt=n=>n<0?'overdue by '+(-n)+' day'+(n==-1?'':'s'):n==0?'due today':n==1?'due tomorrow':'due in '+n+' days';
 const fdt=ts=>new Date(ts).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 let type='out',editId=null,dk='owe',ps='bud',cp=S.cp||'month';
+let hf={s:'new',c:'all',d:'all',from:'',to:''};
 
 function tap(){try{if(navigator.vibrate&&navigator.vibrate(8))return}catch(e){}
  try{const l=document.createElement('label'),n=document.createElement('input');n.type='checkbox';n.setAttribute('switch','');l.style.display='none';l.appendChild(n);document.head.appendChild(l);l.click();l.remove()}catch(e){}}
@@ -233,8 +241,22 @@ function home(){
  $('#hbud').innerHTML=bs.length?bs.map(c=>`<div class="card" style="margin-top:8px;padding:14px 18px"><div class="row sp"><span>${esc(c)}</span><span class="m">${peso(c1[c]||0)} of ${peso(S.budgets[c])}</span></div>${bud(c,c1[c]||0)}${upl(c)}</div>`).join(''):'<div class="card"><span class="m">No budgets yet. Set one in Plan.</span></div>';
  $('#cat').innerHTML=opts(S.cats,$('#cat').value);$('#amtCv').textContent=foreign(parseFloat($('#amt').value)||0)}
 
-function hist(){const h=[...S.tx].sort((a,b)=>a.ts<b.ts?1:-1).slice(0,150);
- $('#hist').innerHTML=h.length?h.map(t=>`<li class="tx"><div class="ico">${esc((t.type==='out'?t.cat:'+')[0]||'?')}</div><div class="fx"><div class="n">${esc(t.note)}</div><div class="m">${t.type==='out'?esc(t.cat):'Income'}, ${fdt(t.ts)}</div><div class="act" style="margin-top:6px"><button class="sm" data-edit="${t.id}">Edit</button><button class="sm dng" data-del="${t.id}">Delete</button></div></div><div class="a ${t.type}">${t.type==='out'?'−':'+'}${peso(t.amt)}<small>≈ ${foreign(t.amt)}</small></div></li>`).join(''):'<p class="sub" style="padding:14px 0 0">Nothing yet. Tap + to add your first entry.</p>'}
+function hfList(){
+ if(hf.c!=='all'&&!S.cats.includes(hf.c))hf.c='all';
+ $('#hc').innerHTML='<option value="all">All categories</option>'+S.cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+ $('#hs').value=hf.s;$('#hc').value=hf.c;$('#hd').value=hf.d;$('#hfrom').value=hf.from;$('#hto').value=hf.to;$('#hr').hidden=hf.d!=='custom';
+ let a=[...S.tx];
+ const r=hf.d==='custom'?[hf.from||'0000-00-00',hf.to||'9999-12-31']:hf.d==='all'?null:rng(hf.d,0);
+ if(r)a=a.filter(x=>{const k=x.ts.slice(0,10);return k>=r[0]&&k<=r[1]});
+ if(hf.c!=='all')a=a.filter(x=>x.type==='out'&&x.cat===hf.c);
+ const only={exp:'out',cheap:'out',inc:'in',inclow:'in'}[hf.s];if(only)a=a.filter(x=>x.type===only);
+ a.sort({new:(x,y)=>x.ts<y.ts?1:-1,old:(x,y)=>x.ts>y.ts?1:-1,exp:(x,y)=>y.amt-x.amt,cheap:(x,y)=>x.amt-y.amt,inc:(x,y)=>y.amt-x.amt,inclow:(x,y)=>x.amt-y.amt}[hf.s]);
+ const o=msum(a,'out'),i=msum(a,'in');
+ $('#hsum').textContent=a.length+(a.length==1?' entry':' entries')+(a.length?': '+(o?'−'+peso(o).replace('−',''):'')+(o&&i?', ':'')+(i?'+'+peso(i):''):'');
+ $('#hclr').hidden=hf.s==='new'&&hf.c==='all'&&hf.d==='all';
+ return a.slice(0,300)}
+function hist(){const h=hfList();
+ $('#hist').innerHTML=h.length?h.map(t=>`<li class="tx"><div class="ico">${esc((t.type==='out'?t.cat:'+')[0]||'?')}</div><div class="fx"><div class="n">${esc(t.note)}</div><div class="m">${t.type==='out'?esc(t.cat):'Income'}, ${fdt(t.ts)}</div><div class="act" style="margin-top:6px"><button class="sm" data-edit="${t.id}">Edit</button><button class="sm dng" data-del="${t.id}">Delete</button></div></div><div class="a ${t.type}">${t.type==='out'?'−':'+'}${peso(t.amt)}<small>≈ ${foreign(t.amt)}</small></div></li>`).join(''):'<p class="sub" style="padding:14px 0 0">'+(S.tx.length?'No entries match these filters.':'Nothing yet. Tap + to add your first entry.')+'</p>'}
 function edit(id){const t=S.tx.find(x=>x.id===id);if(!t)return;editId=id;setType(t.type);$('#amt').value=t.amt;$('#note').value=t.note;$('#ts').value=t.ts;if(t.cat)$('#cat').value=t.cat;$('#go').textContent='Save changes';$('#amtCv').textContent=foreign(t.amt);openSheet(true)}
 
 let cal=new Date(),calSel=null;cal.setDate(1);
@@ -294,7 +316,7 @@ function show(v){openSheet(false);openN(false);openS(false);sfx('tab');$$('.view
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tap();const d=b.dataset;
  if(d.v)show(d.v);else if(b.id==='addB'){resetForm();openSheet(true)}
- else if(d.type)setType(d.type);else if(d.cp){cp=d.cp;S.cp=cp;save();home()}else if(d.cm){cal.setMonth(cal.getMonth()+parseInt(d.cm));calSel=null;subsExtra()}else if(d.cd){calSel=parseInt(d.cd);subsExtra()}else if(b.id==='subAdd'){if(!$('#sd').value)$('#sd').value=today();openS(true)}else if(d.tg){S[d.tg]=d.tv==='1';save();render();if(d.tg==='sound'&&S.sound)sfx('add')}else if(b.id==='bell'){openSheet(false);openN(true)}else if(b.id==='nb'){b.classList.remove('show');openSheet(false);openN(true)}else if(d.edit)edit(d.edit);
+ else if(d.type)setType(d.type);else if(d.cp){cp=d.cp;S.cp=cp;save();home()}else if(d.cm){cal.setMonth(cal.getMonth()+parseInt(d.cm));calSel=null;subsExtra()}else if(d.cd){calSel=parseInt(d.cd);subsExtra()}else if(b.id==='hclr'){hf={s:'new',c:'all',d:'all',from:'',to:''};hist()}else if(b.id==='subAdd'){if(!$('#sd').value)$('#sd').value=today();openS(true)}else if(d.tg){S[d.tg]=d.tv==='1';save();render();if(d.tg==='sound'&&S.sound)sfx('add')}else if(b.id==='bell'){openSheet(false);openN(true)}else if(b.id==='nb'){b.classList.remove('show');openSheet(false);openN(true)}else if(d.edit)edit(d.edit);
  else if(d.del){if(confirm('Delete this entry?')){S.tx=S.tx.filter(x=>x.id!==d.del);save();render()}}
  else if(d.sdel){if(confirm('Delete this subscription?')){S.subs=S.subs.filter(x=>x.id!==d.sdel);save();render()}}
  else if(d.ddel){if(confirm('Delete this debt?')){S.debts=S.debts.filter(x=>x.id!==d.ddel);save();render()}}
@@ -311,7 +333,7 @@ $('#scrim').onclick=()=>{openSheet(false);openN(false);openS(false)};
 document.addEventListener('change',e=>{const t=e.target;
  if(t.classList.contains('curSel')){S.cur=t.value;save();render()}
  else if(t.dataset.b!==undefined){const v=parseFloat(t.value.replace(/[^0-9.]/g,''));if(v>0)S.budgets[t.dataset.b]=v;else delete S.budgets[t.dataset.b];save();render()}
- else if(t.id==='nm'){S.name=t.value.trim();save();render()}else if(t.id==='vol'){S.vol=t.value/100;save();sfx('add')}else if(t.id==='imp'){const f=t.files[0];if(!f)return;f.text().then(x=>{try{const j=JSON.parse(x);if(!Array.isArray(j.tx))throw 0;S=Object.assign({},DEF,j);save();render();toast('Backup imported')}catch(err){toast('That file is not a Pera backup')}})}});
+ else if(t.id==='hs'||t.id==='hc'||t.id==='hd'||t.id==='hfrom'||t.id==='hto'){hf.s=$('#hs').value;hf.c=$('#hc').value;hf.d=$('#hd').value;hf.from=$('#hfrom').value;hf.to=$('#hto').value;hist()}else if(t.id==='nm'){S.name=t.value.trim();save();render()}else if(t.id==='vol'){S.vol=t.value/100;save();sfx('add')}else if(t.id==='imp'){const f=t.files[0];if(!f)return;f.text().then(x=>{try{const j=JSON.parse(x);if(!Array.isArray(j.tx))throw 0;S=Object.assign({},DEF,j);save();render();toast('Backup imported')}catch(err){toast('That file is not a Pera backup')}})}});
 $('#amt').addEventListener('input',()=>$('#amtCv').textContent=foreign(parseFloat($('#amt').value)||0));
 $('#f').onsubmit=e=>{e.preventDefault();const amt=parseFloat($('#amt').value),note=$('#note').value.trim(),ts=$('#ts').value;
  if(!note){$('#err').textContent='Say what this '+(type==='out'?'expense':'income')+' is for.';return}
