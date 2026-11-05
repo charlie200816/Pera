@@ -81,7 +81,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 <main>
 <section id="v-home" class="view">
  <div class="m" id="date" style="margin-top:8px"></div><h1 id="hi"></h1>
- <div class="card hero"><div class="m">Balance</div><div class="big" id="bal"></div>
+ <div class="card hero"><div class="m">Balance</div><div class="big" id="bal" role="button" tabindex="0" aria-label="Show or hide balance" style="cursor:pointer"></div>
   <div class="row sp wrap"><span class="m" id="mo"></span><span class="cv"><span>≈</span><b id="balCv"></b><select class="curSel" aria-label="Convert to currency"></select></span></div></div>
  <div id="due"></div>
  <h2>Last 7 days</h2><div class="card"><div id="chart" class="chart"></div></div>
@@ -225,8 +225,8 @@ const catSum=a=>{const b={};a.filter(x=>x.type==='out').forEach(x=>b[x.cat]=(b[x
 function home(){
  const h=new Date().getHours();$('#hi').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(S.name?', '+S.name:'');
  $('#date').textContent=new Date().toLocaleDateString('en',{weekday:'long',month:'long',day:'numeric'});
- const bal=sum('in')-sum('out'),m=inM(mk());$('#bal').textContent=peso(bal);$('#balCv').textContent=foreign(bal);
- $('#mo').textContent=peso(msum(m,'in'))+' in, '+peso(msum(m,'out'))+' out this month';
+ const bal=sum('in')-sum('out'),m=inM(mk());const hd=S.hide;$('#bal').textContent=hd?'₱***':peso(bal);$('#balCv').textContent=hd?'***':foreign(bal);
+ $('#mo').textContent=hd?'Tap the balance to show':peso(msum(m,'in'))+' in, '+peso(msum(m,'out'))+' out this month';
  const d=S.subs.filter(s=>days(s.due)<=s.lead).sort((a,b)=>a.due>b.due?1:-1);
  $('#due').innerHTML=d.length?'<div class="warn"><b>Subscriptions to pay</b>'+d.map(s=>`<div class="m" style="color:inherit">${esc(s.name)}: ${peso(s.amt)}, ${dueTxt(days(s.due))}</div>`).join('')+'</div>':'';
  const ds=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());ds.push({k,l:['S','M','T','W','Th','F','S'][d.getDay()],v:S.tx.filter(x=>x.type==='out'&&x.ts.slice(0,10)===k).reduce((s,x)=>s+x.amt,0),t:i==0})}
@@ -345,6 +345,8 @@ $('#df').onsubmit=e=>{e.preventDefault();S.debts.push({id:uid(),kind:dk,who:$('#
 $('#cf').onsubmit=e=>{e.preventDefault();const n=$('#cn').value.trim();if(n&&!S.cats.some(c=>c.toLowerCase()===n.toLowerCase())){S.cats.push(n);save()}$('#cn').value='';render()};
 matchMedia('(prefers-color-scheme:dark)').addEventListener&&matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 
+$('#bal').addEventListener('click',()=>{S.hide=!S.hide;save();tap();home()});
+$('#bal').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#bal').click()}});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('input',e=>{if(e.target.id==='vol'){S.vol=e.target.value/100;e.target.style.setProperty('--v',e.target.value+'%');$('#volV').textContent=e.target.value+'%'}});
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.b!==undefined)t.value=S.budgets[t.dataset.b]||''});
