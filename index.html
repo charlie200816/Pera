@@ -75,6 +75,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .cd i{position:absolute;bottom:5px;width:5px;height:5px;border-radius:50%;background:var(--acc)}
 .cd.e{background:var(--soft);font-weight:600}.cd.t{box-shadow:inset 0 0 0 1.5px var(--acc)}.cd.s{background:var(--acc);color:var(--accink)}.cd.s i{background:var(--accink)}
 #cseg{margin:0 0 14px}#cmp .grid{gap:14px}#cmp>.card{margin-top:14px}#cmp .grid .card{margin:0}
+.dmenu{position:absolute;right:14px;top:54px;z-index:6;min-width:160px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden;animation:in .2s var(--ease)}
+.dmenu button{display:block;width:100%;text-align:left;border-radius:0;background:none;padding:13px 16px}.dmenu button+button{border-top:1px solid var(--line)}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -102,16 +104,9 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 <section id="v-plan" class="view" hidden><h1>Plan</h1><p class="sub">Budgets, debts, and subscriptions.</p>
  <div class="seg" id="pseg"><button data-ps="bud" class="on">Budgets</button><button data-ps="debt">Debts</button><button data-ps="subs">Subs</button></div>
  <div id="p-bud"><p class="sub" style="margin-top:14px">Set a monthly limit per category. Leave blank for no limit.</p><div id="budList"></div></div>
- <div id="p-debt" hidden>
-  <div class="grid" style="margin-top:14px"><div class="card"><div class="m">You owe</div><div class="big out" style="font-size:24px" id="dOwe"></div></div><div class="card"><div class="m">Owed to you</div><div class="big in" style="font-size:24px" id="dOwed"></div></div></div>
-  <div id="debtList"></div>
-  <form id="df" class="card"><b>Add a debt</b>
-   <div class="seg" style="margin-top:12px"><button type="button" data-dk="owe" class="on">I owe</button><button type="button" data-dk="owed">Owed to me</button></div>
-   <label for="dw">Who?</label><input id="dw" required maxlength="40" placeholder="Name">
-   <label for="da">Amount in pesos</label><input id="da" type="number" inputmode="decimal" step="0.01" min="0.01" required>
-   <label for="dn">What for? (optional)</label><input id="dn" maxlength="80">
-   <label for="dd">Due date (optional)</label><input id="dd" type="date">
-   <button class="pri">Save</button></form></div>
+ <div id="p-debt" hidden><div class="row" style="margin-top:14px;align-items:stretch"><div class="grid" style="flex:1"><div class="card"><div class="m">You owe</div><div class="big out" style="font-size:19px" id="dOwe"></div></div><div class="card"><div class="m">Owed to you</div><div class="big in" style="font-size:19px" id="dOwed"></div></div></div>
+   <button id="debtAdd" aria-label="Add debt" style="flex:0 0 64px;border-radius:22px;background:var(--acc);color:var(--accink);padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div id="debtList"></div><div id="debtHist"></div></div>
  <div id="p-subs" hidden><div class="row" style="margin-top:14px;align-items:stretch"><div class="card" id="subTot" style="flex:1;margin:0"></div>
    <button id="subAdd" aria-label="Add subscription" style="flex:0 0 64px;border-radius:22px;background:var(--acc);color:var(--accink);padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
   <h2>Upcoming payments</h2><div id="subList"></div>
@@ -154,6 +149,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
    <label for="se">Repeats</label><select id="se"><option value="month">Every month</option><option value="year">Every year</option><option value="week">Every week</option></select>
    <label for="sl">Remind me this many days before</label><input id="sl" type="number" min="0" max="30" value="3" required>
    <button class="pri">Save subscription</button></form></div>
+<div class="sheet" id="dsheet" role="dialog" aria-label="Debt"><div class="grab"></div><h1 id="dTitle" style="font-size:24px;margin:4px 0 0">New debt</h1><form id="df">
+   <div class="seg" style="margin-top:12px"><button type="button" data-dk="owe" class="on">I owe</button><button type="button" data-dk="owed">Owed to me</button></div>
+   <label for="dw">Who?</label><input id="dw" required maxlength="40" placeholder="Name">
+   <label for="da">Amount in pesos</label><input id="da" type="number" inputmode="decimal" step="0.01" min="0.01" required>
+   <label for="dn">What for? (optional)</label><input id="dn" maxlength="80">
+   <label for="dd">Due date (optional)</label><input id="dd" type="date">
+   <button class="pri">Save</button></form></div>
 <div class="toast" id="toast"></div>
 <nav><button data-v="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Home</button><button data-v="hist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>History</button><button class="add" id="addB" aria-label="Add entry"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button data-v="plan"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15 3.8A8.5 8.5 0 0 1 20.2 9H15z"/></svg>Plan</button><button data-v="more"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</button></nav>
 <script>
@@ -177,6 +179,7 @@ const dueTxt=n=>n<0?'overdue by '+(-n)+' day'+(n==-1?'':'s'):n==0?'due today':n=
 const fdt=ts=>new Date(ts).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 let type='out',editId=null,dk='owe',ps='bud',cp=S.cp||'month';
 let hf={s:'new',c:'all',d:'all',from:'',to:''};
+let editD=null,dm=null,dh=false;
 
 function tap(){try{if(navigator.vibrate&&navigator.vibrate(8))return}catch(e){}
  try{const l=document.createElement('label'),n=document.createElement('input');n.type='checkbox';n.setAttribute('switch','');l.style.display='none';l.appendChild(n);document.head.appendChild(l);l.click();l.remove()}catch(e){}}
@@ -198,6 +201,7 @@ function theme(){const r=document.documentElement,p=PAL[S.pal]||PAL.default;
  $('#pseg2').innerHTML=Object.entries(PAL).map(([k,q])=>`<button data-p="${k}" class="${k===S.pal?'on':''}"><i style="background:${q[1][3]}"></i>${q[0]}</button>`).join('')}
 const sc=()=>$('#scrim').classList.toggle('open',$$('.sheet.open').length>0);
 const openS=o=>{$('#ssheet').classList.toggle('open',o);sc()};
+const openD=o=>{$('#dsheet').classList.toggle('open',o);sc()};
 function openSheet(o){$('#sheet').classList.toggle('open',o);if(!o)editId=null;sc()}
 function openN(o){if(o){const n=notifs();$('#nlist').innerHTML=n.length?n.map(x=>`<div class="card" style="margin-top:8px;padding:14px 16px"><div class="m">${x.t}</div><div>${esc(x.txt)}</div></div>`).join(''):'<p class="sub">You are all caught up.</p>';S.seen=n.map(x=>x.id);save();bell()}$('#nsheet').classList.toggle('open',o);sc()}
 function setType(t){type=t;$$('#f .seg button').forEach(b=>b.classList.toggle('on',b.dataset.type===t));$('#catWrap').hidden=t==='in';
@@ -266,7 +270,7 @@ function occ(s,y,m){const dy=+s.due.slice(0,4),dm=+s.due.slice(5,7)-1,dd=+s.due.
  const o=[],f=y+'-'+pad(m+1)+'-01',l=y+'-'+pad(m+1)+'-31';let d=shiftP(s.due,'week',-1),g=0;while(d<=l&&g++<400){if(d>=f)o.push(+d.slice(8));d=shiftP(d,'week',1)}return o}
 function subsExtra(){
  const f={week:52/12,month:1,year:1/12},mt=S.subs.reduce((t,s)=>t+s.amt*f[s.every],0),due=S.subs.reduce((t,s)=>t+subDue(s),0);
- $('#subTot').innerHTML=`<div class="m">Monthly total</div><div class="big" style="font-size:30px">${peso(mt)}</div><div class="m">${S.subs.length} subscription${S.subs.length==1?'':'s'}, ${peso(mt*12)} a year${due?'. Still due this month: '+peso(due):''}</div>`;
+ $('#subTot').innerHTML=`<div class="m">Still due this month</div><div class="big" style="font-size:30px">${peso(due)}</div><div class="row sp wrap" style="margin-top:12px;gap:10px"><div><div class="m">Monthly total</div><b>${peso(mt)}</b></div><div><div class="m">Subscriptions</div><b>${S.subs.length}</b></div><div><div class="m">Yearly total</div><b>${peso(mt*12)}</b></div></div>`;
  const y=cal.getFullYear(),m=cal.getMonth(),dim=new Date(y,m+1,0).getDate(),st=new Date(y,m,1).getDay(),ev={};
  S.subs.forEach(s=>occ(s,y,m).forEach(d=>(ev[d]=ev[d]||[]).push(s)));
  const t=today(),isT=d=>t===y+'-'+pad(m+1)+'-'+pad(d);
@@ -274,13 +278,22 @@ function subsExtra(){
  for(let d=1;d<=dim;d++)g+=`<button class="cd ${isT(d)?'t':''} ${ev[d]?'e':''} ${calSel===d?'s':''}" data-cd="${d}">${d}${ev[d]?'<i></i>':''}</button>`;
  const sel=calSel&&ev[calSel]?ev[calSel].map(s=>`<div class="row sp" style="padding:6px 0"><span>${esc(s.name)}</span><b>${peso(s.amt)}</b></div>`).join(''):'<div class="m">'+(calSel?'Nothing due on this day.':'Tap a highlighted date to see what is due.')+'</div>';
  $('#subCal').innerHTML=`<div class="row sp"><b>${cal.toLocaleDateString('en',{month:'long',year:'numeric'})}</b><div class="row"><button class="sm" data-cm="-1" aria-label="Previous month">‹</button><button class="sm" data-cm="1" aria-label="Next month">›</button></div></div><div class="cal">${g}</div><div style="margin-top:12px">${sel}</div>`}
+function setDk(k){dk=k;$$('[data-dk]').forEach(b=>b.classList.toggle('on',b.dataset.dk===k))}
+function openDebt(id){const x=id&&S.debts.find(y=>y.id===id);editD=x?x.id:null;$('#dTitle').textContent=x?'Edit debt':'New debt';setDk(x?x.kind:'owe');$('#dw').value=x?x.who:'';$('#da').value=x?x.amt:'';$('#dn').value=x?x.note||'':'';$('#dd').value=x?x.due||'':'';openD(true)}
 function plan(){subsExtra();
  $$('#pseg button').forEach(b=>b.classList.toggle('on',b.dataset.ps===ps));['bud','debt','subs'].forEach(k=>$('#p-'+k).hidden=k!==ps);
  const sp=spentBy(mk());
  if(!$('#budList').contains(document.activeElement))$('#budList').innerHTML=S.cats.map(c=>`<div class="card" style="margin-top:8px;padding:14px 18px"><div class="row sp"><span>${esc(c)}</span><span class="m">${peso(sp[c]||0)} spent</span></div><input data-b="${esc(c)}" type="text" inputmode="decimal" placeholder="Set monthly limit" value="${S.budgets[c]?'₱'+S.budgets[c].toLocaleString('en-PH'):''}" style="margin-top:10px">${bud(c,sp[c]||0)}${upl(c)}</div>`).join('');
  const os=S.debts.filter(x=>x.kind==='owe'&&!x.done).reduce((s,x)=>s+x.amt,0),od=S.debts.filter(x=>x.kind==='owed'&&!x.done).reduce((s,x)=>s+x.amt,0);
  $('#dOwe').textContent=peso(os);$('#dOwed').textContent=peso(od);
- $('#debtList').innerHTML=[...S.debts].sort((a,b)=>(a.done-b.done)||((a.due||'9')>(b.due||'9')?1:-1)).map(x=>`<div class="card" style="margin-top:8px;padding:14px 18px;${x.done?'opacity:.55':''}"><div class="row sp"><div><b>${esc(x.who)}</b><div class="m">${x.kind==='owe'?'You owe':'Owes you'}${x.note?', '+esc(x.note):''}${x.due?', '+dueTxt(days(x.due)):''}</div></div><b class="${x.kind==='owe'?'out':'in'}">${peso(x.amt)}</b></div><div class="act">${x.done?'':`<button class="sm" data-settle="${x.id}">Mark settled</button>`}<button class="sm dng" data-ddel="${x.id}">Delete</button></div></div>`).join('');
+ const dr=x=>{const o=x.kind==='owe';
+ return`<div class="card" style="margin-top:8px;padding:14px 18px;position:relative"><div class="row sp"><div style="min-width:0"><b>${esc(x.who)}</b><div class="m">${x.done?(o?'You paid':'Paid to you')+', '+(x.paidAt?fdt(x.paidAt):'settled'):(o?'You owe':'Owes you')+(x.note?', '+esc(x.note):'')+(x.due?', '+dueTxt(days(x.due)):'')}</div></div>
+ <div class="row" style="gap:2px"><b class="${o?'out':'in'}">${peso(x.amt)}</b><button data-dm="${x.id}" aria-label="More options" style="background:none;padding:6px 8px"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div></div>
+ ${x.done?'':`<div class="act"><button class="sm" data-settle="${x.id}">Mark as paid</button></div>`}
+ ${dm===x.id?`<div class="dmenu">${x.done?`<button data-dundo="${x.id}">Mark as unpaid</button>`:`<button data-dedit="${x.id}">Edit</button>`}<button class="dng" data-ddel="${x.id}">Delete</button></div>`:''}</div>`};
+ const act=S.debts.filter(x=>!x.done).sort((a,b)=>(a.due||'9')>(b.due||'9')?1:-1),don=S.debts.filter(x=>x.done).sort((a,b)=>(a.paidAt||'')<(b.paidAt||'')?1:-1);
+ $('#debtList').innerHTML=act.length?act.map(dr).join(''):'<p class="sub" style="margin-top:14px">No active debts. Tap + to add one.</p>';
+ $('#debtHist').innerHTML=don.length?`<button data-dh style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:14px 18px;text-align:left"><span>Settled debts (${don.length})</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .3s var(--ease);${dh?'transform:rotate(180deg)':''}"><path d="M6 9l6 6 6-6"/></svg></button>${dh?don.map(dr).join(''):''}`:'';
  $('#sc').innerHTML=opts(S.cats,'Subscriptions');
  $('#subList').innerHTML=[...S.subs].sort((a,b)=>a.due>b.due?1:-1).map(s=>{const n=days(s.due);return`<div class="card" style="margin-top:8px;padding:14px 18px"><div class="row sp"><div><b>${esc(s.name)}</b><div class="m">${esc(s.cat)}, every ${s.every}</div></div><div class="a">${peso(s.amt)}<small>≈ ${foreign(s.amt)}</small></div></div><div class="${n<=s.lead?'warn':'m'}" style="margin-top:8px;${n<=s.lead?'padding:8px 12px':''}">Next payment ${s.due}, ${dueTxt(n)}</div><div class="act"><button class="sm" data-pay="${s.id}">Mark paid</button><button class="sm" data-ics="${s.id}">Calendar</button><button class="sm dng" data-sdel="${s.id}">Delete</button></div></div>`}).join('')}
 function addPeriod(d,e){const x=new Date(d+'T00:00:00');if(e==='week')x.setDate(x.getDate()+7);else if(e==='year')x.setFullYear(x.getFullYear()+1);else x.setMonth(x.getMonth()+1);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}
@@ -312,24 +325,24 @@ function startup(){const n=notifs(),b=S.alerts&&n.length;if(b)banner(n);let done
  const wait=()=>document.addEventListener('pointerdown',play,{once:true});
  const c=ac();if(!c)return;if(c.state==='running')play();else{try{c.resume().then(()=>c.state==='running'?play():wait()).catch(wait)}catch(e){wait()}}}
 function render(){theme();curs();home();hist();plan();more();bell()}
-function show(v){openSheet(false);openN(false);openS(false);sfx('tab');$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);$$('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();scrollTo(0,0)}
+function show(v){openSheet(false);openN(false);openS(false);openD(false);dm=null;sfx('tab');$$('.view').forEach(x=>x.hidden=x.id!=='v-'+v);$$('nav [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();scrollTo(0,0)}
 
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tap();const d=b.dataset;
+document.addEventListener('click',e=>{if(dm&&!e.target.closest('[data-dm],.dmenu')){dm=null;plan()}const b=e.target.closest('button');if(!b)return;tap();const d=b.dataset;
  if(d.v)show(d.v);else if(b.id==='addB'){resetForm();openSheet(true)}
- else if(d.type)setType(d.type);else if(d.cp){cp=d.cp;S.cp=cp;save();home()}else if(d.cm){cal.setMonth(cal.getMonth()+parseInt(d.cm));calSel=null;subsExtra()}else if(d.cd){calSel=parseInt(d.cd);subsExtra()}else if(b.id==='hclr'){hf={s:'new',c:'all',d:'all',from:'',to:''};hist()}else if(b.id==='subAdd'){if(!$('#sd').value)$('#sd').value=today();openS(true)}else if(d.tg){S[d.tg]=d.tv==='1';save();render();if(d.tg==='sound'&&S.sound)sfx('add')}else if(b.id==='bell'){openSheet(false);openN(true)}else if(b.id==='nb'){b.classList.remove('show');openSheet(false);openN(true)}else if(d.edit)edit(d.edit);
+ else if(d.type)setType(d.type);else if(d.cp){cp=d.cp;S.cp=cp;save();home()}else if(d.cm){cal.setMonth(cal.getMonth()+parseInt(d.cm));calSel=null;subsExtra()}else if(d.cd){calSel=parseInt(d.cd);subsExtra()}else if(b.id==='hclr'){hf={s:'new',c:'all',d:'all',from:'',to:''};hist()}else if(b.id==='debtAdd')openDebt();else if(d.dm){dm=dm===d.dm?null:d.dm;plan()}else if(d.dedit){dm=null;openDebt(d.dedit)}else if(d.dundo){const x=S.debts.find(y=>y.id===d.dundo);if(x){x.done=false;delete x.paidAt}dm=null;save();render()}else if(d.dh!==undefined){dh=!dh;plan()}else if(b.id==='subAdd'){if(!$('#sd').value)$('#sd').value=today();openS(true)}else if(d.tg){S[d.tg]=d.tv==='1';save();render();if(d.tg==='sound'&&S.sound)sfx('add')}else if(b.id==='bell'){openSheet(false);openN(true)}else if(b.id==='nb'){b.classList.remove('show');openSheet(false);openN(true)}else if(d.edit)edit(d.edit);
  else if(d.del){if(confirm('Delete this entry?')){S.tx=S.tx.filter(x=>x.id!==d.del);save();render()}}
  else if(d.sdel){if(confirm('Delete this subscription?')){S.subs=S.subs.filter(x=>x.id!==d.sdel);save();render()}}
- else if(d.ddel){if(confirm('Delete this debt?')){S.debts=S.debts.filter(x=>x.id!==d.ddel);save();render()}}
- else if(d.settle){const x=S.debts.find(y=>y.id===d.settle);if(x){x.done=true;save();render()}}
+ else if(d.ddel){dm=null;if(confirm('Delete this debt?'))S.debts=S.debts.filter(x=>x.id!==d.ddel);save();render()}
+ else if(d.settle){const x=S.debts.find(y=>y.id===d.settle);if(x){x.done=true;x.paidAt=nowL();dm=null;save();render()}}
  else if(d.ps){ps=d.ps;plan()}
- else if(d.dk){dk=d.dk;$$('[data-dk]').forEach(x=>x.classList.toggle('on',x.dataset.dk===dk))}
+ else if(d.dk)setDk(d.dk)
  else if(d.t){S.theme=d.t;save();render()}else if(d.p){S.pal=d.p;save();render()}
  else if(d.pay)pay(d.pay);else if(d.ics)ics(d.ics);
  else if(d.cdel){S.cats=S.cats.filter(c=>c!==d.cdel);save();render()}
  else if(b.id==='copy')copyAI();else if(b.id==='upd')upd();
  else if(b.id==='exp')dl('pera-backup-'+today()+'.json','application/json',JSON.stringify(S));
  else if(b.id==='impB')$('#imp').click()});
-$('#scrim').onclick=()=>{openSheet(false);openN(false);openS(false)};
+$('#scrim').onclick=()=>{openSheet(false);openN(false);openS(false);openD(false)};
 document.addEventListener('change',e=>{const t=e.target;
  if(t.classList.contains('curSel')){S.cur=t.value;save();render()}
  else if(t.dataset.b!==undefined){const v=parseFloat(t.value.replace(/[^0-9.]/g,''));if(v>0)S.budgets[t.dataset.b]=v;else delete S.budgets[t.dataset.b];save();render()}
@@ -341,7 +354,9 @@ $('#f').onsubmit=e=>{e.preventDefault();const amt=parseFloat($('#amt').value),no
  $('#err').textContent='';if(editId)S.tx=S.tx.filter(x=>x.id!==editId);
  S.tx.push({id:editId||uid(),type,amt,note,ts,cat:type==='out'?$('#cat').value:''});save();const inc=type==='in';openSheet(false);resetForm();render();toast('Saved');sfx(inc?'income':'out')};
 $('#sf').onsubmit=e=>{e.preventDefault();S.subs.push({id:uid(),name:$('#sn').value.trim(),amt:parseFloat($('#sa').value),cat:$('#sc').value,due:$('#sd').value,every:$('#se').value,lead:parseInt($('#sl').value)||0});save();$('#sf').reset();$('#sl').value=3;openS(false);render();toast('Subscription saved');sfx('add')};
-$('#df').onsubmit=e=>{e.preventDefault();S.debts.push({id:uid(),kind:dk,who:$('#dw').value.trim(),amt:parseFloat($('#da').value),note:$('#dn').value.trim(),due:$('#dd').value,done:false});save();$('#df').reset();render();toast('Saved')};
+$('#df').onsubmit=e=>{e.preventDefault();const o={kind:dk,who:$('#dw').value.trim(),amt:parseFloat($('#da').value),note:$('#dn').value.trim(),due:$('#dd').value};
+ if(editD){const x=S.debts.find(y=>y.id===editD);if(x)Object.assign(x,o)}else S.debts.push(Object.assign({id:uid(),done:false},o));
+ save();$('#df').reset();editD=null;setDk('owe');openD(false);render();toast('Saved');sfx('add')};
 $('#cf').onsubmit=e=>{e.preventDefault();const n=$('#cn').value.trim();if(n&&!S.cats.some(c=>c.toLowerCase()===n.toLowerCase())){S.cats.push(n);save()}$('#cn').value='';render()};
 matchMedia('(prefers-color-scheme:dark)').addEventListener&&matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
 
