@@ -5,7 +5,7 @@
 @font-face{font-family:Plex;src:url(vendor/fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
 
 /* Warm paper ramp; app.js swaps these for dark mode and sets the accent from the chosen palette. */
-:root{--bg:#f7f4ee;--card:#fdfbf7;--raise:#efe9df;--ink:#1f1b16;--sec:#5e554a;--mut:#7b7266;--line:rgba(31,27,22,.08);--line2:rgba(31,27,22,.16);
+:root{--bg:#f7f4ee;--card:#fdfbf7;--raise:#efe9df;--ink:#1f1b16;--sec:#5e554a;--mut:#6f675c;--line:rgba(31,27,22,.08);--line2:rgba(31,27,22,.16);
  --acc:#b5532f;--accink:#fff;--acctx:#a14826;--soft:#f5e4dc;--out:#b4321f;--in:#2f7a46;--warn:#9a6a00;
  --ease:cubic-bezier(.22,1,.36,1);--f:Figtree,"Segoe UI",system-ui,-apple-system,sans-serif;--mono:Plex,ui-monospace,"SF Mono",Consolas,monospace;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}

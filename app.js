@@ -37,7 +37,7 @@ function dl(n,m,t){const a=document.createElement('a'),u=URL.createObjectURL(new
 const PAL={default:['Coral','#b5532f','#d97757'],purple:['Purple','#6a4cc0','#a58be0'],sage:['Sage','#4f6f4b','#8fb38a'],blue:['Blue','#2b63a6','#6fa8e8'],wine:['Wine','#8e2f45','#d0718a'],pink:['Pink','#b23a6c','#ee86b0'],yellow:['Amber','#8a6500','#e6be4a']};
 function theme(){const r=document.documentElement.style,p=PAL[S.pal]||PAL.default,dark=S.theme==='dark'||(S.theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
  const v=dark?{bg:'#161513',card:'#1c1a18',raise:'#262421',ink:'#efe9de',sec:'#aaa398',mut:'#8a847a',line:'rgba(239,233,222,.08)',line2:'rgba(239,233,222,.16)',acc:p[2],accink:'#1a1410',out:'#e5484d',in:'#4cc38a',warn:'#e6be4a'}
-  :{bg:'#f7f4ee',card:'#fdfbf7',raise:'#efe9df',ink:'#1f1b16',sec:'#5e554a',mut:'#7b7266',line:'rgba(31,27,22,.08)',line2:'rgba(31,27,22,.16)',acc:p[1],accink:'#fff',out:'#b4321f',in:'#2f7a46',warn:'#9a6a00'};
+  :{bg:'#f7f4ee',card:'#fdfbf7',raise:'#efe9df',ink:'#1f1b16',sec:'#5e554a',mut:'#6f675c',line:'rgba(31,27,22,.08)',line2:'rgba(31,27,22,.16)',acc:p[1],accink:'#fff',out:'#b4321f',in:'#2f7a46',warn:'#9a6a00'};
  Object.entries(v).forEach(([k,x])=>r.setProperty('--'+k,x));r.setProperty('--cardacc',p[1]);r.setProperty('color-scheme',dark?'dark':'light');$('meta[name=theme-color]').content=v.bg;
  $$('#tseg button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.theme));
  $('#pseg2').innerHTML=Object.entries(PAL).map(([k,q])=>`<button data-p="${k}" class="${k===S.pal?'on':''}"><i style="background:${q[1]}"></i>${q[0]}</button>`).join('')}
@@ -62,7 +62,7 @@ function setType(t){type=t;$$('#f .seg button').forEach(b=>b.classList.toggle('o
  $('#go').textContent=editId?'Save changes':{out:'Add expense',in:'Add income',xfer:'Add transfer'}[t];$('#err').textContent=''}
 function resetForm(){editId=null;$('#f').reset();$('#scanS').hidden=true;acctOpts('#acct');acctOpts('#to');$('#acct').value=S.accts[0].id;$('#to').value=(S.accts[1]||S.accts[0]).id;$('#ts').value=nowL();setType('out');amtCv()}
 const amtCv=()=>$('#amtCv').textContent='≈ '+foreign(parseFloat($('#amt').value)||0);
-function edit(id){const t=S.tx.find(x=>x.id===id);if(!t)return;resetForm();editId=id;setType(t.type);$('#amt').value=t.amt;$('#note').value=t.note;$('#ts').value=t.ts;$('#acct').value=t.acct;if(t.to)$('#to').value=t.to;if(t.cat)$('#cat').value=t.cat;amtCv();openX('#sheet',true)}
+function edit(id){const t=S.tx.find(x=>x.id===id);if(!t)return;resetForm();editId=id;setType(t.type);$('#amt').value=t.amt;$('#note').value=t.note;$('#ts').value=t.ts;$('#acct').value=t.acct;if(t.to)$('#to').value=t.to;if(t.cat){if(!S.cats.includes(t.cat))$('#cat').insertAdjacentHTML('beforeend',`<option>${esc(t.cat)}</option>`);$('#cat').value=t.cat}amtCv();openX('#sheet',true)}
 function payCard(id){const a=acctOf(id);if(!a)return;resetForm();setType('xfer');$('#to').value=id;const from=S.accts.find(x=>x.kind!=='credit');if(from)$('#acct').value=from.id;const b=C.acctBal(S,id);if(b>0)$('#amt').value=b;$('#note').value='Paid '+a.name+' bill';amtCv();openX('#sheet',true)}
 
 /* home */
@@ -218,7 +218,7 @@ function show(v){closeAll();dm=null;sfx('tab');$$('.view').forEach(x=>x.hidden=x
 
 /* receipt scan */
 async function scanFile(f){const st=$('#scanS');st.hidden=false;st.textContent='Reading receipt';
- try{if(!window.PeraScan)throw new Error('scanner missing');const text=await PeraScan.read(f,p=>st.textContent='Reading receipt '+Math.round(p*100)+'%');const r=C.parseReceipt(text,S.cats);
+ try{if(!window.PeraScan)throw new Error('scanner missing');const text=await PeraScan.read(f,p=>st.textContent=p<0?'Downloading the scanner, one time only (about 7 MB)':'Reading receipt '+Math.round(p*100)+'%');const r=C.parseReceipt(text,S.cats);
   if(r.amt)$('#amt').value=r.amt.toFixed(2);if(r.store)$('#note').value=r.store;if(r.date)$('#ts').value=r.date+'T'+($('#ts').value.slice(11)||'12:00');if(r.cat)$('#cat').value=r.cat;amtCv();
   st.textContent=r.amt?'Filled in from the receipt. Check the amount before saving':'Could not find the total. Type it in'}
  catch(e){st.textContent='Could not read that photo. Try again in better light, flat and close up'}
@@ -242,7 +242,7 @@ document.addEventListener('click',e=>{if(dm&&!e.target.closest('[data-dm],.dmenu
  else if(b.id==='del'){if(editId&&confirm('Delete this entry?')){S.tx=S.tx.filter(x=>x.id!==editId);save();closeAll();render();toast('Deleted')}}
  else if(b.id==='adel'){if(S.accts.length<2)toast('Keep at least one account');else if(acctUsed(editA))toast('This account has entries. Delete or move them first');else if(confirm('Delete this account?')){S.accts=S.accts.filter(a=>a.id!==editA);save();closeAll();render()}}
  else if(d.sdel){if(confirm('Delete this subscription?')){S.subs=S.subs.filter(x=>x.id!==d.sdel);save();render()}}
- else if(d.ddel){dm=null;if(confirm('Delete this debt and its payments?')){S.debts=S.debts.filter(x=>x.id!==d.ddel);save()}render()}
+ else if(d.ddel){dm=null;const fx=Object.entries(C.debtEffect(S,d.ddel)).map(([a,v])=>aName(a)+(v>0?' goes up by ':' goes down by ')+peso(Math.abs(v)));if(confirm('Delete this debt and its payments?'+(fx.length?'\n\n'+fx.join('\n'):''))){S.debts=S.debts.filter(x=>x.id!==d.ddel);save()}render()}
  else if(d.ps){ps=d.ps;plan()}else if(d.dk)setDk(d.dk)
  else if(d.t){S.theme=d.t;save();render()}else if(d.p){S.pal=d.p;save();render()}
  else if(d.pay)pay(d.pay);else if(d.ics)ics(d.ics);

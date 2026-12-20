@@ -100,6 +100,17 @@
     return r2(a.kind === 'credit' ? a.start - f : a.start + f);
   }
 
+  // How each account's balance changes if this debt (and its payments) is deleted.
+  function debtEffect(S, did) {
+    const d = S.debts.find(x => x.id === did), e = {};
+    if (!d) return e;
+    const add = (a, v) => { if (a) e[a] = r2((e[a] || 0) + v); }, owe = d.kind === 'owe';
+    add(d.acct, owe ? -d.amt : d.amt);
+    for (const p of d.pays) add(p.acct, owe ? p.amt : -p.amt);
+    for (const k of Object.keys(e)) if (!e[k]) delete e[k];
+    return e;
+  }
+
   function payDebt(S, did, a, acc, when) {
     const d = S.debts.find(x => x.id === did);
     if (!d) return 0;
@@ -150,6 +161,6 @@
     return r;
   }
 
-  const api = { DEF, sanitize, cleanRates, acctBal, msum, debtLeft, debtPaid, payDebt, parseReceipt, uid, r2, nowL };
+  const api = { DEF, sanitize, cleanRates, acctBal, msum, debtLeft, debtPaid, payDebt, debtEffect, parseReceipt, uid, r2, nowL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PeraCore = api;
 })(this);

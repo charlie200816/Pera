@@ -79,3 +79,10 @@ test('cleanRates keeps only 3-letter codes with positive numbers', () => {
   assert.deepStrictEqual(C.cleanRates({ result: 'success', rates: { USD: 0.017, '<x>': 1, EUR: -1, JPY: 'a' } }), { USD: 0.017 });
   assert.strictEqual(C.cleanRates({ result: 'error' }), null);
 });
+
+test('debtEffect says how deleting a debt moves each account', () => {
+  const S = C.sanitize({ accts: [{ id: 'cash', name: 'Cash', kind: 'cash' }, { id: 'gc', name: 'GCash', kind: 'wallet' }],
+    debts: [{ id: 'd1', kind: 'owe', who: 'Bo', amt: 500, acct: 'gc', pays: [{ id: 'p1', amt: 500, ts: '2026-12-02T09:00', acct: 'cash' }] }] });
+  assert.deepStrictEqual(C.debtEffect(S, 'd1'), { cash: 500, gc: -500 });
+  assert.deepStrictEqual(C.debtEffect(S, 'nope'), {});
+});

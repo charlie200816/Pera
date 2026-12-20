@@ -16,14 +16,15 @@ window.PeraScan = (() => {
     // workerBlobURL:false keeps the worker on our own origin so the page CSP needs no blob: scripts.
     worker = T.createWorker('eng', 1, {
       workerPath: base + 'worker.min.js', corePath: base, langPath: base.replace(/\/$/, ''), workerBlobURL: false,
-      logger: m => { if (m.status === 'recognizing text') onProg(m.progress); },
+      logger: m => { if (m.status === 'recognizing text') onProg(m.progress); else if (/^loading/.test(m.status)) onProg(-1); },
     }).catch(e => { worker = null; throw e; });
     return worker;
   }
 
   // Phone photos are big and coloured; OCR does better on a smaller greyscale copy with stretched contrast.
   async function prep(file) {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    // Older engines reject the option; they already apply EXIF rotation or ignore it.
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => createImageBitmap(file));
     const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0, w, h); bmp.close && bmp.close();
@@ -37,6 +38,7 @@ window.PeraScan = (() => {
 
   async function read(file, progress) {
     if (!file || !/^image\//.test(file.type) || file.size > 25e6) throw new Error('not an image');
+    clearTimeout(idle); // a scan in progress must never be terminated by the previous scan's idle timer
     onProg = progress || (() => {});
     const [w, img] = await Promise.all([getWorker(), prep(file)]);
     const { data } = await w.recognize(img);
