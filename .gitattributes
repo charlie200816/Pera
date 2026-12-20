@@ -1,0 +1,2 @@
+vendor/** -text -diff
+*.png binary

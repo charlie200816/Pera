@@ -1,4 +1,6 @@
 'use strict';
+// Refuse to run inside another site's frame (clickjacking); a static host cannot send frame-ancestors.
+if(window.top!==window.self){document.documentElement.replaceChildren();throw new Error('framed')}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const C=PeraCore,K='pera_v1',pad=n=>String(n).padStart(2,'0'),uid=C.uid,nowL=C.nowL,r2=C.r2,msum=C.msum;
