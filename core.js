@@ -109,6 +109,47 @@
     return n;
   }
 
-  const api = { DEF, sanitize, cleanRates, acctBal, msum, debtLeft, debtPaid, payDebt, uid, r2, nowL };
+  // Receipt OCR text -> best guesses. Every value is a suggestion the user confirms before saving.
+  const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  const CAT_WORDS = [
+    ['food', /jollibee|mcdo|mcdonald|chowking|kfc|greenwich|mang inasal|starbucks|caf[eé]|coffee|restaurant|bakery|bakeshop|pizza|food|resto|grill|milk ?tea|kitchen|eatery|carinderia|burger|chicken/i],
+    ['transport', /\bgrab\b|angkas|joyride|petron|shell|caltex|seaoil|cleanfuel|phoenix|gasoline|diesel|fuel|\blrt\b|\bmrt\b|toll|parking|jeep|\bbus\b|taxi/i],
+    ['school', /national book|bookstore|school|university|college|xerox|photocopy|printing|stationery/i],
+    ['home', /meralco|maynilad|manila water|pldt|converge|ace hardware|wilcon|handyman|hardware/i],
+    ['shopping', /\bsm\b|robinsons|puregold|savemore|7-?eleven|ministop|lawson|alfamart|mercury drug|watsons|uniqlo|supermarket|department store|\bmart\b|grocery/i],
+  ];
+  const NOT_TOTAL = /sub\s*-?\s*total|total\s*(qty|quantity|items?|item\(s\)|discount|savings|vat|tax)|vat(able)?\b|cash|change|tender/i;
+  const SKIP_AMT = /cash|change|tender|paid|card|gcash|maya|vat|discount|savings|points/i;
+  const amounts = l => [...l.replace(/[₱]/g, ' ').matchAll(/(\d{1,3}(?:[,\s]\d{3})+|\d+)[.,](\d{2})(?!\d)/g)].map(m => +(m[1].replace(/[,\s]/g, '') + '.' + m[2]));
+  function rDate(t) {
+    const ok = (y, m, d) => { y = +y < 100 ? 2000 + +y : +y; return m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= 2100 ? y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0') : undefined; };
+    let m = t.match(/\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/); if (m) return ok(m[1], +m[2], +m[3]);
+    m = t.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b/);
+    if (m) { const a = +m[1], b = +m[2]; return a > 12 ? ok(m[3], b, a) : ok(m[3], a, b); } // PH receipts are month first unless that cannot be
+    m = t.match(/\b([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})\b/i); if (m && MON[m[1].toLowerCase()]) return ok(m[3], MON[m[1].toLowerCase()], +m[2]);
+    m = t.match(/\b(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})\b/i); if (m && MON[m[2].toLowerCase()]) return ok(m[3], MON[m[2].toLowerCase()], +m[1]);
+    return undefined;
+  }
+  function parseReceipt(text, cats) {
+    if (typeof text !== 'string' || !text.trim()) return {};
+    const L = text.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 300), r = {};
+    let best = null;
+    L.forEach((l, i) => {
+      const pri = /grand\s*total|amount\s*due|total\s*due|total\s*amount|amount\s*payable|net\s*amount/i.test(l) ? 3 : /\btotal\b/i.test(l) && !NOT_TOTAL.test(l) ? 2 : 0;
+      if (!pri) return;
+      const a = amounts(l).concat(amounts(l).length ? [] : amounts(L[i + 1] || '')), v = a[a.length - 1];
+      if (v > 0 && (!best || pri > best.pri || (pri === best.pri && v > best.v))) best = { pri, v };
+    });
+    if (!best) { const all = L.filter(l => !SKIP_AMT.test(l)).flatMap(amounts).filter(v => v > 0); if (all.length) best = { v: Math.max(...all) }; }
+    if (best && best.v <= 1e9) r.amt = r2(best.v);
+    const d = rDate(text); if (d) r.date = d;
+    const store = L.slice(0, 6).find(l => { const letters = (l.match(/[a-z]/gi) || []).length; return letters >= 3 && (l.match(/\d/g) || []).length <= letters / 2 && !/receipt|invoice|official|\btin\b|vat|tel\b|phone|address|date|cashier|thank|welcome|terminal|\bmin\b|\bsn\b|total/i.test(l); });
+    if (store) r.store = (store === store.toUpperCase() ? store.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) : store).replace(/\s+/g, ' ').slice(0, 60);
+    const hit = CAT_WORDS.find(([, re]) => re.test(text));
+    if (hit && Array.isArray(cats)) { const c = cats.find(x => x.toLowerCase() === hit[0]) || cats.find(x => x.toLowerCase().includes(hit[0])); if (c) r.cat = c; }
+    return r;
+  }
+
+  const api = { DEF, sanitize, cleanRates, acctBal, msum, debtLeft, debtPaid, payDebt, parseReceipt, uid, r2, nowL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PeraCore = api;
 })(this);
