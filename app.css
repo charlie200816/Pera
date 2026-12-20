@@ -66,6 +66,11 @@ button svg,.icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke
 .card>.seg{margin-bottom:16px}
 .err{color:var(--out);font-size:14px;min-height:20px;margin-top:8px}
 [hidden]{display:none!important}
+/* App feel: no double-tap zoom, pull-to-refresh, text selection, long-press menus or image drag outside form fields */
+html,body{touch-action:manipulation;overscroll-behavior-y:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg{-webkit-user-drag:none}
 
 /* lists */
 ul{list-style:none;margin:0;padding:0}

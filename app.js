@@ -253,6 +253,13 @@ document.addEventListener('click',e=>{if(dm&&!e.target.closest('[data-dm],.dmenu
  else if(b.id==='exp')dl('pera-backup-'+today()+'.json','application/json',JSON.stringify(S));
  else if(b.id==='impB')$('#imp').click()});
 $('#scrim').onclick=closeAll;
+// App feel. iOS Safari ignores user-scalable=no, so pinch is blocked here too; form fields keep selection and paste.
+const inField=e=>{const el=e.target.nodeType===1?e.target:e.target.parentElement;return el&&el.closest('input,textarea,select')};
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('selectstart',e=>{if(!inField(e))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(!inField(e))e.preventDefault()});
+document.addEventListener('dragstart',e=>{if(!inField(e))e.preventDefault()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$$('.sheet.open').length)closeAll()});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.classList.contains('curSel')){S.cur=t.value;save();render()}
